@@ -16,14 +16,14 @@ AWS EC2, ALB, Auto Scaling, VPC, IAM, Systems Manager, Lambda, EventBridge Sched
 
 ## Documentation
 
-- [PRD](docs/01-PRD.md)
-- [Architecture](docs/02-Architecture.md)
-- [Tech Stack](docs/03-Tech-Stack.md)
-- [Implementation Log](docs/04-Implementation-Log.md)
-- [Security Plan](docs/05-Security.md)
-- [Test Plan and Results](docs/06-Test-Plan-and-Results.md)
-- [Cost and Cleanup](docs/07-Costs-and-Cleanup.md)
-- [Demo and Resume Evidence](docs/08-Demo-and-Resume.md)
+- [PRD](Docs/01-PRD.md)
+- [Architecture](Docs/02-Architecture.md)
+- [Tech Stack](Docs/03-Tech-Stack.md)
+- [Implementation Log](Docs/04-Implementation-Log.md)
+- [Security Plan](Docs/05-Security.md)
+- [Test Plan and Results](Docs/06-Test-Plan-and-Results.md)
+- [Cost and Cleanup](Docs/07-Costs-and-Cleanup.md)
+- [Demo and Resume Evidence](Docs/08-Demo-and-Resume.md)
 
 ## Current status
 
