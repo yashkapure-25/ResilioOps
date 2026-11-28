@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResilioOps | Infrastructure Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* Layout: card grid, as in v1. Palette: sage paper, deep ink, state-only color.
+       Type: Bricolage Grotesque for headings and values, Figtree for reading text. */
+    :root {
+      --paper: #edf0ea;
+      --surface: #f7f9f5;
+      --ink: #111b17;
+      --slate: #56675f;
+      --hairline: #c6cfc7;
+      --healthy: #0e6e62;
+      --fault: #b3261e;
+      --pending: #56675f;
+      --display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+      --body: "Figtree", "Helvetica Neue", Arial, sans-serif;
+      --serif: "Newsreader", Georgia, "Times New Roman", serif;
+      --sans: "Instrument Sans", "Helvetica Neue", Arial, sans-serif;
+      color-scheme: light;
+    }
+
+    /* Dark palette: follows the system setting unless the user picks a theme. */
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --paper: #0f1613;
+        --surface: #17221d;
+        --ink: #e6eee9;
+        --slate: #93a39b;
+        --hairline: #2b3a33;
+        --healthy: #6ee7c4;
+        --fault: #ff8a80;
+        --pending: #93a39b;
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --paper: #0f1613;
+      --surface: #17221d;
+      --ink: #e6eee9;
+      --slate: #93a39b;
+      --hairline: #2b3a33;
+      --healthy: #6ee7c4;
+      --fault: #ff8a80;
+      --pending: #93a39b;
+      color-scheme: dark;
+    }
+
+    /* Theme toggle in the header */
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .theme-toggle:hover {
+      border-color: var(--slate);
+    }
+
+    .theme-toggle:focus-visible {
+      outline: 2px solid var(--healthy);
+      outline-offset: 3px;
+    }
+
+    .theme-toggle .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--ink);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--body);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 0 clamp(20px, 5vw, 48px);
+    }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    header .wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      padding-top: 24px;
+      padding-bottom: 20px;
+    }
+
+    .brand {
+      font-family: var(--display);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .header-note {
+      color: var(--slate);
+      font-size: 14px;
+    }
+
+    /* Page intro */
+    .intro {
+      padding: clamp(40px, 7vw, 72px) 0 36px;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-family: var(--display);
+      font-size: clamp(36px, 5vw, 52px);
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+    }
+
+    .subtitle {
+      max-width: 40em;
+      margin: 0;
+      color: var(--slate);
+      font-size: 18px;
+    }
+
+    /* Cards */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 22px 24px;
+    }
+
+    .card h3 {
+      margin: 0 0 14px;
+      color: var(--slate);
+      font-family: var(--sans);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .value {
+      font-family: var(--serif);
+      font-size: 26px;
+      font-weight: 500;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+
+    /* Status card: the one place color is used, and it means state */
+    .status-card .value {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--pending);
+      transition: color 0.3s ease;
+    }
+
+    .status-card .value::before {
+      content: "";
+      flex: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .status-card .value.healthy { color: var(--healthy); }
+    .status-card .value.error { color: var(--fault); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .status-card .value.healthy::before {
+        animation: pulse 2.4s ease-in-out infinite;
+      }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Sections */
+    .section {
+      margin-top: 48px;
+    }
+
+    .section h2 {
+      margin: 0 0 6px;
+      font-family: var(--display);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .section-note {
+      margin: 0 0 20px;
+      color: var(--slate);
+      font-size: 15px;
+    }
+
+    /* Component cards */
+    .services {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .service {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 20px 22px;
+    }
+
+    .service strong {
+      display: block;
+      margin-bottom: 6px;
+      font-family: var(--display);
+      font-size: 18px;
+      font-weight: 500;
+    }
+
+    .service p {
+      margin: 0;
+      color: var(--slate);
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    /* Endpoint card */
+    .endpoints {
+      background: var(--surface);
+      border: 1px solid var(--hairline);
+      border-radius: 10px;
+      padding: 8px 24px;
+    }
+
+    .endpoints ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .endpoints li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 4px 16px;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .endpoints li:last-child {
+      border-bottom: none;
+    }
+
+    .endpoints a {
+      color: var(--ink);
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    .endpoints a:hover {
+      color: var(--healthy);
+      border-bottom-color: currentColor;
+    }
+
+    .endpoints code {
+      color: var(--slate);
+      font-family: var(--body);
+      font-size: 14px;
+    }
+
+    a:focus-visible {
+      outline: 2px solid var(--healthy);
+      outline-offset: 3px;
+      border-radius: 2px;
+    }
+
+    footer {
+      margin-top: 64px;
+      border-top: 1px solid var(--hairline);
+    }
+
+    footer .wrap {
+      padding-top: 24px;
+      padding-bottom: 40px;
+      color: var(--slate);
+      font-size: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .card { padding: 18px 20px; }
+      .endpoints { padding: 4px 18px; }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand">ResilioOps</div>
+      <div class="header-actions">
+        <div class="header-note">AWS DevOps and cloud infrastructure dashboard</div>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">
+          <span class="swatch" aria-hidden="true"></span>
+          <span id="theme-label">Dark mode</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <h1>Infrastructure dashboard</h1>
+      <p class="subtitle">
+        Health, identity, and uptime for the ResilioOps Flask application.
+        Unhealthy instances are restarted automatically, and capacity scales
+        with demand.
+      </p>
+    </section>
+
+    <div class="grid">
+      <div class="card status-card">
+        <h3>Application status</h3>
+        <div class="value" id="app-status">Checking...</div>
+      </div>
+
+      <div class="card">
+        <h3>Serving instance</h3>
+        <div class="value" id="hostname">Loading...</div>
+      </div>
+
+      <div class="card">
+        <h3>Application uptime</h3>
+        <div class="value" id="uptime">Loading...</div>
+      </div>
+
+      <div class="card">
+        <h3>Last updated</h3>
+        <div class="value" id="updated">Waiting...</div>
+      </div>
+    </div>
+
+    <section class="section" aria-labelledby="components-heading">
+      <h2 id="components-heading">Infrastructure components</h2>
+      <p class="section-note">What runs the service, and what keeps it running.</p>
+
+      <div class="services">
+        <div class="service">
+          <strong>Amazon EC2</strong>
+          <p>Hosts the ResilioOps Flask application.</p>
+        </div>
+        <div class="service">
+          <strong>Application Load Balancer</strong>
+          <p>Routes application traffic to healthy targets.</p>
+        </div>
+        <div class="service">
+          <strong>EC2 Auto Scaling</strong>
+          <p>Maintains application capacity and replaces unhealthy instances.</p>
+        </div>
+        <div class="service">
+          <strong>Prometheus</strong>
+          <p>Collects application and infrastructure metrics.</p>
+        </div>
+        <div class="service">
+          <strong>Grafana</strong>
+          <p>Visualizes metrics using dashboards and alerts.</p>
+        </div>
+        <div class="service">
+          <strong>AWS Systems Manager</strong>
+          <p>Supports automated application service recovery.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="endpoints-heading">
+      <h2 id="endpoints-heading">Application endpoints</h2>
+      <p class="section-note">Each opens in a new tab.</p>
+
+      <div class="endpoints">
+        <ul>
+          <li><a href="/health" target="_blank" rel="noopener">Health check</a><code>/health</code></li>
+          <li><a href="/api/status" target="_blank" rel="noopener">Application status API</a><code>/api/status</code></li>
+          <li><a href="/metrics" target="_blank" rel="noopener">Prometheus metrics</a><code>/metrics</code></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">ResilioOps · AWS cloud infrastructure and automated self-healing project</div>
+  </footer>
+
+  <script>
+    const POLL_INTERVAL_MS = 10000;
+    const REQUEST_TIMEOUT_MS = 8000;
+
+    const statusEl = document.getElementById("app-status");
+    const hostnameEl = document.getElementById("hostname");
+    const uptimeEl = document.getElementById("uptime");
+    const updatedEl = document.getElementById("updated");
+
+    const timeFormat = { hour: "2-digit", minute: "2-digit", second: "2-digit" };
+
+    function formatUptime(totalSeconds) {
+      if (!Number.isFinite(totalSeconds) || totalSeconds < 0) return "Unknown";
+
+      const s = Math.floor(totalSeconds);
+      const days = Math.floor(s / 86400);
+      const hours = Math.floor((s % 86400) / 3600);
+      const minutes = Math.floor((s % 3600) / 60);
+      const seconds = s % 60;
+
+      const parts = [];
+      if (days) parts.push(`${days}d`);
+      if (days || hours) parts.push(`${hours}h`);
+      if (days || hours || minutes) parts.push(`${minutes}m`);
+      parts.push(`${seconds}s`);
+      return parts.join(" ");
+    }
+
+    function setStatus(kind, label) {
+      statusEl.className = `value ${kind}`;
+      statusEl.textContent = label;
+    }
+
+    async function loadStatus() {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+      try {
+        const response = await fetch("/api/status", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Status API returned ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        if (data.status !== "running") {
+          throw new Error("Application is not running or healthy");
+        }
+
+        setStatus("healthy", "Operational");
+        hostnameEl.textContent = data.hostname;
+        uptimeEl.textContent = formatUptime(data.uptime_seconds);
+        updatedEl.textContent = new Date(data.timestamp).toLocaleTimeString([], timeFormat);
+      } catch (error) {
+        setStatus("error", "Status unavailable");
+        hostnameEl.textContent = "Unavailable";
+        uptimeEl.textContent = "Unavailable";
+        updatedEl.textContent = `Failed at ${new Date().toLocaleTimeString([], timeFormat)}`;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    /* Theme: follows the system until the user picks one; the choice is remembered when storage is available. */
+    const themeToggle = document.getElementById("theme-toggle");
+    const themeLabel = document.getElementById("theme-label");
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+
+    function readSavedTheme() {
+      try {
+        return localStorage.getItem("resilio-theme");
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function saveTheme(theme) {
+      try {
+        localStorage.setItem("resilio-theme", theme);
+      } catch (error) {
+        /* Storage unavailable: the choice applies for this visit only. */
+      }
+    }
+
+    function isDarkNow() {
+      const explicit = document.documentElement.dataset.theme;
+      if (explicit) return explicit === "dark";
+      return systemDark.matches;
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const dark = theme === "dark";
+      themeToggle.setAttribute("aria-pressed", String(dark));
+      themeLabel.textContent = dark ? "Light mode" : "Dark mode";
+    }
+
+    const savedTheme = readSavedTheme();
+    if (savedTheme === "light" || savedTheme === "dark") {
+      applyTheme(savedTheme);
+    } else {
+      applyTheme(isDarkNow() ? "dark" : "light");
+    }
+
+    themeToggle.addEventListener("click", () => {
+      const next = isDarkNow() ? "light" : "dark";
+      applyTheme(next);
+      saveTheme(next);
+    });
+
+    loadStatus();
+    setInterval(loadStatus, POLL_INTERVAL_MS);
+  </script>
+</body>
+</html>
