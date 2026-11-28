@@ -22,7 +22,7 @@ AWS EC2, ALB, Auto Scaling, VPC, IAM, Systems Manager, Lambda, EventBridge Sched
 - [Implementation Log](docs/04-Implementation-Log.md)
 - [Security Plan](docs/05-Security.md)
 - [Test Plan and Results](docs/06-Test-Plan-and-Results.md)
-- [Cost and Cleanup](docs/07-Cost-and-Cleanup.md)
+- [Cost and Cleanup](docs/07-Costs-and-Cleanup.md)
 - [Demo and Resume Evidence](docs/08-Demo-and-Resume.md)
 
 ## Current status
