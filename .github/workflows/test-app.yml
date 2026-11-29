@@ -1,0 +1,73 @@
+name: ResilioOps Application Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test Flask Application
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r app/requirements.txt
+
+      - name: Test application endpoints
+        run: |
+          python - <<'PY'
+          import sys
+
+          sys.path.insert(0, "app")
+
+          from app import app
+
+          client = app.test_client()
+
+          # Test 1: Dashboard
+          response = client.get("/")
+          assert response.status_code == 200
+          assert b"ResilioOps" in response.data
+          print("PASS: Dashboard loads successfully")
+
+          # Test 2: Health endpoint
+          response = client.get("/health")
+          assert response.status_code == 200
+          assert response.json["status"] == "healthy"
+          print("PASS: Health endpoint responds correctly")
+
+          # Test 3: Status API
+          response = client.get("/api/status")
+          assert response.status_code == 200
+          assert response.json["status"] == "running"
+          assert response.json["hostname"]
+          assert "uptime_seconds" in response.json
+          print("PASS: Application status API works")
+
+          # Test 4: Prometheus metrics
+          response = client.get("/metrics")
+          assert response.status_code == 200
+          assert b"resilioops_http_requests_total" in response.data
+          assert b"resilioops_http_request_duration_seconds" in response.data
+          print("PASS: Prometheus metrics available")
+
+          print("All 4 application endpoint tests passed.")
+          PY
