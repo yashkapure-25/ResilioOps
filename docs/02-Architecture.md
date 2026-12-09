@@ -4,32 +4,7 @@
 
 ## Architecture diagram
 
-```mermaid
-flowchart TD
-    U[Browser / User] -->|HTTP| ALB[Application Load Balancer]
-    subgraph VPC[AWS VPC — ap-south-1]
-      ALB --> TG[Target Group /health]
-      subgraph ASG[EC2 Auto Scaling Group — two AZs]
-        TG --> A[EC2 App A: Nginx + Gunicorn + Flask]
-        TG --> B[EC2 App B: Nginx + Gunicorn + Flask]
-      end
-      MON[Dedicated Monitoring EC2: Prometheus + Grafana]
-      MON -.->|private scrape :9100 + /metrics| A
-      MON -.->|private scrape :9100 + /metrics| B
-    end
-    SCHED[EventBridge Scheduler] --> L[Lambda health coordinator]
-    L -->|health check| ALB
-    L -->|approved restart only| SSM[Systems Manager Run Command]
-    SSM --> A
-    SSM --> B
-    L --> SNS[Amazon SNS notifications]
-    ALB --> CW[CloudWatch metrics]
-    L --> CW
-    ASG --> CW
-    IAM[IAM policies and instance profiles] -.-> SSM
-    IAM -.-> L
-    IAM -.-> ASG
-```
+![ResilioOps AWS Architecture and Data Flows](diagrams/ResilioOps-AWS.jpg)
 
 ## Traffic path
 
